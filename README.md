@@ -74,6 +74,16 @@ Saved self-bias plot to: outputs\self_bias_qpoint.png
 
 ---
 
+## ตัวอย่างกราฟผลลัพธ์
+
+### 1. Transfer Characteristic (`outputs/transfer_curve.png`)
+![Transfer Characteristic Curve](outputs/transfer_curve.png)
+
+### 2. Self-Bias Load Line & Q-Point (`outputs/self_bias_qpoint.png`)
+![Self-Bias Q-Point Analysis](outputs/self_bias_qpoint.png)
+
+---
+
 ## โครงสร้างโปรเจกต์
 ```text
 jfet-analyzer/

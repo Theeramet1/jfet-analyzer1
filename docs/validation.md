@@ -50,3 +50,15 @@
 | **J4** | โหมด 2: $V_{DD}=15\text{ V}, R_D=2\text{ k}\Omega, R_S=1\text{ k}\Omega, I_{DSS}=8\text{ mA}, V_P=-4\text{ V}$ | เลือกราก $I_{DQ}=2.00\text{ mA}, V_{GSQ}=-2.00\text{ V}, V_{DSQ}=9.00\text{ V}$, `Saturation (Valid)` | `Root 1: 2.0000 mA` (SELECTED), `Root 2: 8.0000 mA` (REJECTED), `IDQ = 2.0000 mA`, `VGSQ = -2.0000 V`, `VDSQ = 9.0000 V`, `Status = Saturation (Valid)`, บันทึก `outputs/self_bias_qpoint.png` | **PASS** |
 | **J5** | โหมด 2: เปลี่ยนเฉพาะ $V_{DD}=6\text{ V}$ จาก J4 | $V_{DSQ}=0.00\text{ V} < 2.00\text{ V}$, แสดง `WARNING` ไม่รับรองผล | `VDSQ = 0.0000 V`, `VGSQ - VP = 2.0000 V`, `Status = WARNING: Model not applicable` พร้อมข้อความเตือนและป้ายสีแดงบนกราฟ | **PASS** |
 | **J6** | Input Validation: $V_P = 4\text{ V}$ หรือ $V_{GS} = 1\text{ V}$ หรือ $R_S = 0\text{ k}\Omega$ | ปฏิเสธการคำนวณและแสดง Error Message ที่ชัดเจน | `Error: VP must be < 0 V for N-channel JFET`, `Error: VGS > 0 V is outside Lab 5 scope`, `Error: RS must be > 0 kΩ for self-bias` (ไม่แสดงผลเท็จ) | **PASS** |
+
+---
+
+## 3. ตัวอย่างภาพกราฟที่โปรแกรมสร้างขึ้น
+
+* **Transfer Characteristic (`outputs/transfer_curve.png`):**
+
+  ![Transfer Characteristic Curve](../outputs/transfer_curve.png)
+
+* **Self-Bias Q-Point (`outputs/self_bias_qpoint.png`):**
+
+  ![Self-Bias Q-Point Analysis](../outputs/self_bias_qpoint.png)

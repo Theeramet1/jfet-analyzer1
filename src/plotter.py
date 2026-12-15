@@ -1,11 +1,13 @@
 """Matplotlib plotting helpers for JFET transfer curves and self-bias Q-points."""
 
 from pathlib import Path
+import sys
 from typing import Any
 
 import matplotlib
 
-matplotlib.use("Agg")
+if not sys.stdin.isatty():
+    matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 
@@ -35,12 +37,14 @@ def _plot_shockley_base(
 
 
 def _save_figure(fig: plt.Figure, ax: plt.Axes, output_path: str | Path) -> Path:
-    """Finalize legend, layout, save PNG, and close figure cleanly."""
+    """Finalize legend, layout, save PNG, display interactively if TTY, and close."""
     dest = Path(output_path)
     dest.parent.mkdir(parents=True, exist_ok=True)
     ax.legend(loc="upper left", fontsize=8.5)
     fig.tight_layout()
     fig.savefig(dest)
+    if sys.stdin.isatty():
+        plt.show()
     plt.close(fig)
     return dest
 
