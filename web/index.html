@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>N-Channel JFET Analyzer</title>
+  <style>
+    :root {
+      --bg: #f3f7fa;
+      --card: #ffffff;
+      --ink: #17344b;
+      --navy: #103658;
+      --teal: #07766e;
+      --teal-soft: #eaf6f2;
+      --line: #cedde7;
+      --muted: #486275;
+      --accent: #a65a2c;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --blue: #2563eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 15px/1.6 "Noto Sans Thai", "Segoe UI", Tahoma, sans-serif;
+    }
+    header {
+      background: var(--navy);
+      color: #fff;
+      border-bottom: 4px solid #27ac9c;
+      padding: 20px 24px;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    header h1 { margin: 0; font-size: 1.55rem; }
+    header p { margin: 4px 0 0; color: #cfe9e6; font-size: 0.92rem; }
+    main { padding: 20px 24px 36px; }
+    .tabs { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 9px 16px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--navy);
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #fff;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1.12rem; color: var(--navy); }
+    .field { margin-bottom: 11px; }
+    .field label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 4px;
+    }
+    .field input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #b8cddb;
+      border-radius: 7px;
+      font-size: 0.95rem;
+    }
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+    .preset-btn {
+      padding: 5px 9px;
+      font-size: 0.8rem;
+      border: 1px solid var(--line);
+      background: #f6fafc;
+      color: var(--navy);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .preset-btn:hover { background: var(--teal-soft); }
+    .run-btn {
+      width: 100%;
+      padding: 10px 14px;
+      background: var(--navy);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+    .run-btn:hover { background: #164873; }
+    .alert {
+      border-radius: 8px;
+      padding: 11px 14px;
+      margin-bottom: 14px;
+      font-weight: 600;
+      display: none;
+    }
+    .alert.error, .alert.warn {
+      display: block;
+      background: var(--danger-bg);
+      border-left: 4px solid var(--danger);
+      color: #991b1b;
+    }
+    .alert.ok {
+      display: block;
+      background: var(--teal-soft);
+      border-left: 4px solid var(--teal);
+      color: #0b534d;
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .metric {
+      background: #f7fafc;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .metric span { display: block; font-size: 0.78rem; color: var(--muted); }
+    .metric strong { font-size: 1.05rem; color: var(--navy); }
+    .plot-box {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      padding: 10px;
+    }
+    canvas { width: 100%; height: auto; display: block; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 0.88rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 7px 9px;
+      border-bottom: 1px solid var(--line);
+    }
+    th { background: #eaf2f8; color: var(--navy); }
+    .hidden { display: none; }
+    @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>N-Channel JFET Self-Bias &amp; Transfer Analyzer</h1>
+      <p>แบบจำลอง DC Shockley (หน่วยสอดคล้องทั้งระบบ: mA, kΩ, V)</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="self-bias" type="button">Self-Bias Q-Point Analysis</button>
+      <button class="tab-btn" data-tab="transfer" type="button">Transfer Curve &amp; Single-Point ID(VGS)</button>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <form id="form-self-bias">
+          <h2>พารามิเตอร์วงจร Self-Bias</h2>
+          <div class="field">
+            <label for="sb-idss">IDSS (mA, &gt; 0)</label>
+            <input id="sb-idss" type="number" step="any" value="8" required>
+          </div>
+          <div class="field">
+            <label for="sb-vp">VP = VGS(off) (V, &lt; 0)</label>
+            <input id="sb-vp" type="number" step="any" value="-4" required>
+          </div>
+          <div class="field">
+            <label for="sb-vdd">VDD (V, &gt; 0)</label>
+            <input id="sb-vdd" type="number" step="any" value="15" required>
+          </div>
+          <div class="field">
+            <label for="sb-rd">RD (kΩ, &gt;= 0)</label>
+            <input id="sb-rd" type="number" step="any" value="2" required>
+          </div>
+          <div class="field">
+            <label for="sb-rs">RS (kΩ, &gt; 0)</label>
+            <input id="sb-rs" type="number" step="any" value="1" required>
+          </div>
+          <div class="presets">
+            <button class="preset-btn" type="button" onclick="applySelfBiasPreset(8,-4,15,2,1)">J4: Saturation (VDD=15V)</button>
+            <button class="preset-btn" type="button" onclick="applySelfBiasPreset(8,-4,6,2,1)">J5: Warning (VDD=6V)</button>
+          </div>
+          <button class="run-btn" type="submit">คำนวณ Self-Bias Q-Point</button>
+        </form>
+
+        <form id="form-transfer" class="hidden">
+          <h2>พารามิเตอร์ Transfer Curve</h2>
+          <div class="field">
+            <label for="tr-idss">IDSS (mA, &gt; 0)</label>
+            <input id="tr-idss" type="number" step="any" value="8" required>
+          </div>
+          <div class="field">
+            <label for="tr-vp">VP = VGS(off) (V, &lt; 0)</label>
+            <input id="tr-vp" type="number" step="any" value="-4" required>
+          </div>
+          <div class="field">
+            <label for="tr-vgs">VGS เฉพาะจุด (V, &lt;= 0 — เว้นว่างได้)</label>
+            <input id="tr-vgs" type="number" step="any" value="-2">
+          </div>
+          <div class="presets">
+            <button class="preset-btn" type="button" onclick="applyTransferPreset(8,-4,0)">J1: VGS=0V</button>
+            <button class="preset-btn" type="button" onclick="applyTransferPreset(8,-4,-4)">J2: Cutoff</button>
+            <button class="preset-btn" type="button" onclick="applyTransferPreset(8,-4,-2)">J3: VGS=-2V</button>
+            <button class="preset-btn" type="button" onclick="applyTransferPreset(8,-4,1)">J6: Invalid VGS&gt;0</button>
+          </div>
+          <button class="run-btn" type="submit">คำนวณ Transfer Curve</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>ผลลัพธ์และกราฟ</h2>
+        <div id="status-banner" class="alert"></div>
+        <div id="metrics-grid" class="metrics"></div>
+        <div class="plot-box">
+          <canvas id="jfet-canvas" width="760" height="440"></canvas>
+        </div>
+        <div id="details-table"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const tabButtons = document.querySelectorAll(".tab-btn");
+    const formSelfBias = document.getElementById("form-self-bias");
+    const formTransfer = document.getElementById("form-transfer");
+    const banner = document.getElementById("status-banner");
+    const metricsGrid = document.getElementById("metrics-grid");
+    const detailsTable = document.getElementById("details-table");
+    const canvas = document.getElementById("jfet-canvas");
+    const ctx = canvas.getContext("2d");
+
+    tabButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        tabButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const isSelfBias = btn.dataset.tab === "self-bias";
+        formSelfBias.classList.toggle("hidden", !isSelfBias);
+        formTransfer.classList.toggle("hidden", isSelfBias);
+        if (isSelfBias) submitSelfBias();
+        else submitTransfer();
+      });
+    });
+
+    function applySelfBiasPreset(idss, vp, vdd, rd, rs) {
+      document.getElementById("sb-idss").value = idss;
+      document.getElementById("sb-vp").value = vp;
+      document.getElementById("sb-vdd").value = vdd;
+      document.getElementById("sb-rd").value = rd;
+      document.getElementById("sb-rs").value = rs;
+      submitSelfBias();
+    }
+
+    function applyTransferPreset(idss, vp, vgs) {
+      document.getElementById("tr-idss").value = idss;
+      document.getElementById("tr-vp").value = vp;
+      document.getElementById("tr-vgs").value = vgs;
+      submitTransfer();
+    }
+
+    function showError(msg) {
+      banner.className = "alert error";
+      banner.textContent = msg;
+      metricsGrid.innerHTML = "";
+      detailsTable.innerHTML = "";
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function renderMetrics(items) {
+      metricsGrid.innerHTML = items.map(([label, value]) =>
+        `<div class="metric"><span>${label}</span><strong>${value}</strong></div>`
+      ).join("");
+    }
+
+    function drawPlot({ vgsArr, idArr, idss, vp, rs = null, qpoint = null, checkPoint = null }) {
+      const W = canvas.width, H = canvas.height;
+      const pad = { left: 68, right: 28, top: 36, bottom: 52 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      const xMin = vp * 1.05;
+      const xMax = Math.max(0.2, Math.abs(vp) * 0.06);
+      const yMin = -0.05 * idss;
+      const yMax = 1.15 * idss;
+      const mapX = (x) => pad.left + ((x - xMin) / (xMax - xMin)) * plotW;
+      const mapY = (y) => pad.top + plotH - ((y - yMin) / (yMax - yMin)) * plotH;
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, W, H);
+
+      // Grid
+      ctx.strokeStyle = "#e2ecf2";
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 5; i++) {
+        const yVal = (idss * 1.1 * i) / 5;
+        const py = mapY(yVal);
+        ctx.beginPath(); ctx.moveTo(pad.left, py); ctx.lineTo(W - pad.right, py); ctx.stroke();
+        ctx.fillStyle = "#486275"; ctx.font = "12px sans-serif"; ctx.textAlign = "right";
+        ctx.fillText(yVal.toFixed(1), pad.left - 8, py + 4);
+      }
+      for (let i = 0; i <= 4; i++) {
+        const xVal = vp + (Math.abs(vp) * i) / 4;
+        const px = mapX(xVal);
+        ctx.beginPath(); ctx.moveTo(px, pad.top); ctx.lineTo(px, H - pad.bottom); ctx.stroke();
+        ctx.fillStyle = "#486275"; ctx.font = "12px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(xVal.toFixed(2), px, H - pad.bottom + 18);
+      }
+
+      // Axes at 0
+      ctx.strokeStyle = "#64748b";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(pad.left, mapY(0)); ctx.lineTo(W - pad.right, mapY(0)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(mapX(0), pad.top); ctx.lineTo(mapX(0), H - pad.bottom); ctx.stroke();
+
+      // Axis labels & Title
+      ctx.fillStyle = "#103658";
+      ctx.font = "bold 15px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(qpoint ? "N-Channel JFET Self-Bias Analysis" : "N-Channel JFET Transfer Characteristic", W / 2, 22);
+      ctx.font = "bold 13px sans-serif";
+      ctx.fillText("VGS (V)", pad.left + plotW / 2, H - 12);
+      ctx.save();
+      ctx.translate(18, pad.top + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText("ID (mA)", 0, 0);
+      ctx.restore();
+
+      // Shockley Curve
+      ctx.strokeStyle = "#07766e";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      vgsArr.forEach((v, idx) => {
+        const px = mapX(v), py = mapY(idArr[idx]);
+        if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+
+      // Self-Bias Load Line
+      if (rs !== null && qpoint !== null) {
+        const vMin = Math.max(vp, -1.05 * idss * rs);
+        ctx.strokeStyle = "#2563eb";
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.moveTo(mapX(vMin), mapY(-vMin / rs));
+        ctx.lineTo(mapX(0), mapY(0));
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const qx = mapX(qpoint.vgsq_v), qy = mapY(qpoint.idq_ma);
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([3, 4]);
+        ctx.beginPath(); ctx.moveTo(qx, mapY(0)); ctx.lineTo(qx, qy); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(mapX(vp), qy); ctx.lineTo(qx, qy); ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (qpoint.is_saturation) {
+          ctx.fillStyle = "#a65a2c";
+          ctx.beginPath(); ctx.arc(qx, qy, 7, 0, Math.PI * 2); ctx.fill();
+          ctx.font = "bold 13px sans-serif"; ctx.textAlign = "left";
+          ctx.fillText(`Q (${qpoint.vgsq_v.toFixed(2)} V, ${qpoint.idq_ma.toFixed(2)} mA)`, qx + 10, qy + 16);
+        } else {
+          ctx.strokeStyle = "#dc2626";
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.moveTo(qx - 7, qy - 7); ctx.lineTo(qx + 7, qy + 7);
+          ctx.moveTo(qx + 7, qy - 7); ctx.lineTo(qx - 7, qy + 7);
+          ctx.stroke();
+          ctx.fillStyle = "#fee2e2";
+          ctx.strokeStyle = "#dc2626";
+          ctx.lineWidth = 1.5;
+          ctx.fillRect(W - 310, H - 108, 274, 42);
+          ctx.strokeRect(W - 310, H - 108, 274, 42);
+          ctx.fillStyle = "#991b1b";
+          ctx.font = "bold 12px sans-serif";
+          ctx.textAlign = "right";
+          ctx.fillText("WARNING: Model not applicable (Ohmic)", W - 44, H - 83);
+        }
+      }
+
+      if (checkPoint) {
+        const cx = mapX(Math.max(xMin, checkPoint.vgs_v));
+        const cy = mapY(checkPoint.id_ma);
+        ctx.fillStyle = "#a65a2c";
+        ctx.beginPath(); ctx.arc(cx, cy, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.font = "bold 12px sans-serif"; ctx.textAlign = "left";
+        ctx.fillText(`(${checkPoint.vgs_v.toFixed(2)} V, ${checkPoint.id_ma.toFixed(2)} mA)`, cx + 10, cy - 8);
+      }
+    }
+
+    async function submitSelfBias(e) {
+      if (e) e.preventDefault();
+      const payload = {
+        idss_ma: document.getElementById("sb-idss").value,
+        vp_v: document.getElementById("sb-vp").value,
+        vdd_v: document.getElementById("sb-vdd").value,
+        rd_kohm: document.getElementById("sb-rd").value,
+        rs_kohm: document.getElementById("sb-rs").value,
+      };
+      const res = await fetch("/api/self-bias", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) return showError(data.error || "Unknown error");
+
+      const q = data.qpoint;
+      if (q.is_saturation) {
+        banner.className = "alert ok";
+        banner.textContent = `Status: ${q.status} — เงื่อนไข VDSQ >= VGSQ - VP ผ่าน`;
+      } else {
+        banner.className = "alert warn";
+        banner.textContent = q.warning;
+      }
+
+      renderMetrics([
+        ["IDQ", `${q.idq_ma.toFixed(4)} mA`],
+        ["VGSQ", `${q.vgsq_v.toFixed(4)} V`],
+        ["VDSQ", `${q.vdsq_v.toFixed(4)} V`],
+        ["VGSQ - VP", `${q.vds_sat_min_v.toFixed(4)} V`],
+        ["Status", q.status],
+      ]);
+
+      drawPlot({
+        vgsArr: data.curve.vgs_v,
+        idArr: data.curve.id_ma,
+        idss: data.idss_ma,
+        vp: data.vp_v,
+        rs: data.rd_kohm !== undefined ? data.rs_kohm : null,
+        qpoint: q,
+      });
+
+      const rows = q.candidate_roots_ma.map((idVal, idx) => {
+        const vgsVal = -idVal * data.rs_kohm;
+        const selected = vgsVal >= data.vp_v - 1e-9 && vgsVal <= 1e-9;
+        return `<tr><td>Root ${idx + 1}</td><td>${idVal.toFixed(4)} mA</td><td>${vgsVal.toFixed(4)} V</td><td>${selected ? "SELECTED (VP <= VGS <= 0)" : "REJECTED"}</td></tr>`;
+      }).join("");
+      detailsTable.innerHTML = `<table><thead><tr><th>Quadratic Root</th><th>ID</th><th>VGS</th><th>การคัดกรอง</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+
+    async function submitTransfer(e) {
+      if (e) e.preventDefault();
+      const payload = {
+        idss_ma: document.getElementById("tr-idss").value,
+        vp_v: document.getElementById("tr-vp").value,
+        vgs_v: document.getElementById("tr-vgs").value,
+      };
+      const res = await fetch("/api/transfer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) return showError(data.error || "Unknown error");
+
+      banner.className = "alert ok";
+      banner.textContent = data.point
+        ? `Single-Point Result: VGS = ${data.point.vgs_v.toFixed(4)} V → ID = ${data.point.id_ma.toFixed(4)} mA (${data.point.status})`
+        : `สร้างกราฟ Transfer Curve ช่วง [${data.vp_v.toFixed(2)} V, 0.00 V] สำเร็จ`;
+
+      const metrics = [
+        ["IDSS", `${data.idss_ma.toFixed(4)} mA`],
+        ["VP", `${data.vp_v.toFixed(4)} V`],
+      ];
+      if (data.point) {
+        metrics.push(["VGS (Check)", `${data.point.vgs_v.toFixed(4)} V`]);
+        metrics.push(["ID (Check)", `${data.point.id_ma.toFixed(4)} mA`]);
+        metrics.push(["Status", data.point.status]);
+      }
+      renderMetrics(metrics);
+
+      drawPlot({
+        vgsArr: data.curve.vgs_v,
+        idArr: data.curve.id_ma,
+        idss: data.idss_ma,
+        vp: data.vp_v,
+        checkPoint: data.point,
+      });
+
+      const rows = data.sample_points.map((pt) =>
+        `<tr><td>${pt.vgs_v.toFixed(3)} V</td><td>${pt.id_ma.toFixed(3)} mA</td></tr>`
+      ).join("");
+      detailsTable.innerHTML = `<table><thead><tr><th>VGS (V)</th><th>ID (mA)</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+
+    formSelfBias.addEventListener("submit", submitSelfBias);
+    formTransfer.addEventListener("submit", submitTransfer);
+    submitSelfBias();
+  </script>
+</body>
+</html>

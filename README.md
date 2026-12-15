@@ -28,9 +28,15 @@ python -m pip install matplotlib
 ```
 
 ### คำสั่งรันโปรแกรม
+* **โหมด CLI (Terminal):**
 ```powershell
 python main.py
 ```
+* **โหมด Web UI (เปิดหน้าเว็บที่ `http://127.0.0.1:8000`):**
+```powershell
+python web_app.py
+```
+*(หรือเลือกเมนู `3` หลังรัน `python main.py`)*
 
 ---
 
@@ -87,7 +93,8 @@ Saved self-bias plot to: outputs\self_bias_qpoint.png
 ## โครงสร้างโปรเจกต์
 ```text
 jfet-analyzer/
-├── main.py                  # จุดเริ่มต้นโปรแกรม CLI
+├── main.py                  # จุดเริ่มต้นโปรแกรม CLI (มีเมนูเปิด Web UI ด้วย)
+├── web_app.py               # จุดเริ่มต้นเซิร์ฟเวอร์ Web UI (http://127.0.0.1:8000)
 ├── README.md                # คู่มือติดตั้งและใช้งาน
 ├── src/
 │   ├── __init__.py
@@ -95,7 +102,10 @@ jfet-analyzer/
 │   ├── validation.py        # ตรวจสอบชนิดและขอบเขต Input
 │   ├── jfet_model.py        # แบบจำลอง Shockley Transfer Curve
 │   ├── self_bias.py         # คำนวณ Q-point และตรวจย่านการทำงาน
-│   └── plotter.py           # วาดและบันทึกกราฟ .png
+│   ├── plotter.py           # วาดและบันทึกกราฟ .png
+│   └── web_server.py        # HTTP server + JSON APIs สำหรับ Web UI
+├── web/
+│   └── index.html           # หน้าเว็บคำนวณและวาดกราฟโต้ตอบ
 ├── docs/
 │   ├── ideas.md             # แนวคิด Before AI และผล AI Review
 │   ├── design.md            # Requirements, Contract, Data Flow Diagram

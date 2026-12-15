@@ -10,6 +10,7 @@ from src.validation import (
     validate_circuit_params,
     validate_device_params,
 )
+from src.web_server import serve_web_app
 
 
 def _prompt_float(prompt_text: str, label: str) -> float:
@@ -127,12 +128,16 @@ def main() -> int:
     print("=== N-Channel JFET Analyzer (jfet-analyzer) ===")
     print("1) Transfer Curve & Single-point ID(VGS)")
     print("2) Self-Bias Q-Point Analysis")
-    choice = input("Select mode [1/2]: ").strip()
+    print("3) Launch Web UI (http://127.0.0.1:8000)")
+    choice = input("Select mode [1/2/3]: ").strip()
 
     if choice == "1":
         return run_transfer_mode()
     if choice == "2":
         return run_self_bias_mode()
+    if choice == "3":
+        serve_web_app(host="127.0.0.1", port=8000)
+        return 0
 
-    print("\nError: Invalid menu selection. Please choose 1 or 2.")
+    print("\nError: Invalid menu selection. Please choose 1, 2, or 3.")
     return 1
